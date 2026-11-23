@@ -36,12 +36,23 @@ export function buildApp(options = { logger: true }) {
         name: z.string()
     })
 
+    const ArtistResponseSchema = z.object({
+        id: z.uuid(),
+        name: z.string(),
+        created_at: z.date(),
+    })
+
     fastify.get('/health', async () => {
         return { status: 'ok' }
     })
 
     fastify.post('/artists', { 
-        schema: { body: ArtistSchema }
+        schema: { 
+            body: ArtistSchema,
+            response: {
+                201: ArtistResponseSchema
+            }
+        }
     }, async (request, reply) => {
         const result = await pool.query(
             'INSERT INTO artists (name) VALUES ($1) RETURNING *',
@@ -49,6 +60,17 @@ export function buildApp(options = { logger: true }) {
         )
         reply.code(201) 
         return result.rows[0]
+    })
+
+    fastify.get('/artists', {
+        schema: {
+            response: {
+                200: z.array(ArtistResponseSchema)
+            }
+        }
+    } ,async () => {
+        const result = await pool.query('SELECT * FROM artists ORDER BY created_at DESC')
+        return result.rows
     })
 
     return fastify 

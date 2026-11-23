@@ -1,10 +1,10 @@
-import { test, before, after } from 'node:test'
+import { test, after, beforeEach } from 'node:test'
 import { pool } from './db.ts'
 import assert from 'node:assert/strict'
 import { buildApp } from './app.ts'
 
 const app = buildApp({ logger: false })
-before(async () => {
+beforeEach(async () => {
     await pool.query('TRUNCATE artists')
 })
 
@@ -53,6 +53,23 @@ test('POST /artists does not accept malformed JSON', async () => {
     assert.equal(response.statusCode, 400)
 })
 
+test('GET /artists returns the created artists', async () => {
+    await app.inject({
+        method: 'POST',
+        url: '/artists',
+        payload: { name: 'Autechre'}
+    })
+
+    const response = await app.inject({
+        method: 'GET',
+        url: '/artists',
+    })
+
+    const artists =  response.json()
+
+    assert.equal(artists.length, 1)
+})
+
 after(async () => {
-    await pool.end
+    await pool.end()
 })
