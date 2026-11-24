@@ -42,6 +42,14 @@ export function buildApp(options = { logger: true }) {
         created_at: z.date(),
     })
 
+    const ArtistParamsSchema = z.object({
+        id: z.uuid()
+    })
+
+    const ErrorSchema = z.object({
+        error: z.string()
+    })
+
     fastify.get('/health', async () => {
         return { status: 'ok' }
     })
@@ -71,6 +79,27 @@ export function buildApp(options = { logger: true }) {
     } ,async () => {
         const result = await pool.query('SELECT * FROM artists ORDER BY created_at DESC')
         return result.rows
+    })
+
+    fastify.get('/artists/:id', {
+        schema: {
+            params: ArtistParamsSchema,
+            response: {
+                200: ArtistResponseSchema,
+                404: ErrorSchema,
+            }
+        }
+    }, async (request, reply) => {
+        const result = await pool.query(
+            'SELECT * FROM artists WHERE id = $1',
+            [request.params.id]
+        )
+
+        if (result.rows.length === 0) {
+            return reply.code(404).send({ error: 'artist not found'})
+        }
+
+        return result.rows[0]
     })
 
     return fastify 
