@@ -6,6 +6,8 @@ import {
     type ZodTypeProvider
 } from 'fastify-type-provider-zod'
 import { pool } from './db.ts'
+import { lookupArtist, MusicBrainzError } from './musicbrainz.ts'
+
 
 export function buildApp(options = { logger: true }) {
 
@@ -21,6 +23,14 @@ export function buildApp(options = { logger: true }) {
 
         request.log.error(error)
 
+        if (error instanceof MusicBrainzError) {
+            if (error.status === 404) {
+                return reply.code(404).send({ error: 'artist not found at MusicBrainz' })
+            }
+
+            return reply.code(503).send({ error: ' music data not available' })
+        }
+
         if (error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
             return reply.code(503).send({ error: 'database unavailable'})
         }
@@ -32,6 +42,10 @@ export function buildApp(options = { logger: true }) {
         return reply.code(500).send({ error: 'internal server error' })
     })
 
+    const ImportSchema = z.object({
+        musicbrainz_id: z.uuid()
+    })
+
     const ArtistSchema = z.object({
         name: z.string()
     })
@@ -40,6 +54,7 @@ export function buildApp(options = { logger: true }) {
         id: z.uuid(),
         name: z.string(),
         created_at: z.date(),
+        musicbrainz_id: z.uuid().nullable()
     })
 
     const ArtistParamsSchema = z.object({
@@ -67,6 +82,25 @@ export function buildApp(options = { logger: true }) {
             [request.body.name]
         )
         reply.code(201) 
+        return result.rows[0]
+    })
+
+    fastify.post('/artists/import', {
+        schema: {
+            body: ImportSchema,
+            response: {
+                201: ArtistResponseSchema
+            }
+        }
+    }, async (request, reply) => {
+        const artist = await lookupArtist(request.body.musicbrainz_id)
+
+        const result = await pool.query(
+            'INSERT INTO artists (name, musicbrainz_id) VALUES ($1, $2) RETURNING *',
+            [artist.name, artist.id]
+        )
+
+        reply.code(201)
         return result.rows[0]
     })
 
