@@ -9,7 +9,7 @@ import { pool } from './db.ts'
 import { lookupArtist, MusicBrainzError } from './musicbrainz.ts'
 
 
-export function buildApp(options = { logger: true }) {
+export function buildApp(options = { logger: true }, deps = { lookupArtist }) {
 
     const fastify = Fastify(options).withTypeProvider<ZodTypeProvider>()
     fastify.setValidatorCompiler(validatorCompiler)
