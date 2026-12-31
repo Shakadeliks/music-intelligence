@@ -93,7 +93,7 @@ export function buildApp(options = { logger: true }, deps = { lookupArtist }) {
             }
         }
     }, async (request, reply) => {
-        const artist = await lookupArtist(request.body.musicbrainz_id)
+        const artist = await deps.lookupArtist(request.body.musicbrainz_id)
 
         const result = await pool.query(
             'INSERT INTO artists (name, musicbrainz_id) VALUES ($1, $2) RETURNING *',
