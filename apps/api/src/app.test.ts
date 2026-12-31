@@ -20,7 +20,7 @@ function fakeLookup(mbid: string) {
 const app = buildApp({ logger: false })
 const importApp = buildApp({ logger: false }, { lookupArtist: fakeLookup })
 beforeEach(async () => {
-    await pool.query('TRUNCATE artists')
+    await pool.query('TRUNCATE artists CASCADE')
 })
 
 test('POST /artists accepts a valid body', async () => {
